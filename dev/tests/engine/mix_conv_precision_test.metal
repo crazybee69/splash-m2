@@ -47,7 +47,7 @@ struct Row {
 // [rows][hidden] as 1.7.4 ran it: each state's inverse RMS, a pass and a
 // reduction, then the query's dot with each normalized state, another, each
 // total a thread's in simdgroup order, and thread 0's softmax. Grid: rows.
-kernel void mix_precision_test(device const bfloat *stack [[buffer(0)]], device const float *current [[buffer(1)]],
+[[max_total_threads_per_threadgroup(1024)]] kernel void mix_precision_test(device const bfloat *stack [[buffer(0)]], device const float *current [[buffer(1)]],
                                device const float *query [[buffer(2)]], device float *output [[buffer(3)]],
                                constant BlockResidualMixParams &p [[buffer(4)]],
                                uint row [[threadgroup_position_in_grid]],

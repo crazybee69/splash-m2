@@ -1560,7 +1560,10 @@ struct MetalBackend::Impl {
         }
         for (const PreparedDispatch &item : dispatches)
             if (item.threadCount > item.pipeline.maxTotalThreadsPerThreadgroup)
-                throw MetalBackendError("threadsPerThreadgroup exceeds pipeline capability");
+                throw MetalBackendError("threadsPerThreadgroup exceeds pipeline capability: " +
+                                        std::string(item.source->pipelineName) + " takes " +
+                                        std::to_string(item.pipeline.maxTotalThreadsPerThreadgroup) + ", not " +
+                                        std::to_string(item.threadCount));
     }
 
     // Creates the pipelines of `keys`, none of them cached, together

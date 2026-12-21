@@ -219,7 +219,7 @@ MIX_INLINE void mix_gate_row(thread const MixStates &states, device const float 
 // hyper-connection mix (shared/hyper_connection.metal). Unused norm and
 // output slots bind the first. Grid: rows.
 template <class Current>
-kernel void block_residual_mix_norm(device const bfloat *stack [[buffer(0)]],
+[[max_total_threads_per_threadgroup(BLOCK_RESIDUAL_MIX_THREADS)]] kernel void block_residual_mix_norm(device const bfloat *stack [[buffer(0)]],
                                     device const Current *current [[buffer(1)]],
                                     device const float *queries [[buffer(2)]], device const float *norm0 [[buffer(3)]],
                                     device const float *norm1 [[buffer(4)]], device const float *norm2 [[buffer(5)]],
@@ -238,7 +238,7 @@ kernel void block_residual_mix_norm(device const bfloat *stack [[buffer(0)]],
 // Each query's output as fp32 rows [rows][queries][hidden], which the
 // layer's message gates read, and its inverse RMS, which they normalize it
 // by, into the row's MessageGateRow. Grid: rows.
-kernel void block_residual_mix(device const bfloat *stack [[buffer(0)]], device const float *current [[buffer(1)]],
+[[max_total_threads_per_threadgroup(BLOCK_RESIDUAL_MIX_THREADS)]] kernel void block_residual_mix(device const bfloat *stack [[buffer(0)]], device const float *current [[buffer(1)]],
                                device const float *queries [[buffer(2)]], device float *output [[buffer(3)]],
                                device MessageGateRow *gates [[buffer(4)]], constant BlockResidualMixParams &p [[buffer(5)]],
                                uint row [[threadgroup_position_in_grid]], uint quad [[thread_index_in_threadgroup]],
@@ -351,7 +351,7 @@ kernel void block_residual_mix_norm_convolved(
   const MixStates states = mix_states(stack + at, own, p, quad);
   mix_norm_row(states, queries, norm, norm, norm, output + at, output + at, output + at, p, quad, lane, sg, shared);
 }
-kernel void block_residual_mix_convolved(
+[[max_total_threads_per_threadgroup(BLOCK_RESIDUAL_MIX_THREADS)]] kernel void block_residual_mix_convolved(
     device const bfloat *stack [[buffer(0)]], device float *current [[buffer(1)]],
     device const float *queries [[buffer(2)]], device float *output [[buffer(3)]],
     device MessageGateRow *gates [[buffer(4)]], device const bfloat *input [[buffer(5)]],
