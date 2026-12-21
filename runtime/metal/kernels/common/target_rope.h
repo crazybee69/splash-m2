@@ -12,5 +12,6 @@ using namespace metal;
 inline float2 target_rope_pair(uint3 position, device const float *inverse_frequencies, uint pair,
                                float scale) {
   const float angle = float(position[pair % 3]) * inverse_frequencies[pair];
-  return float2(cos(angle), sin(angle)) * scale;
+  // precise: fast-math cos and sin on Apple GPU family 8 (M2 Max) were 0.027 off at position 2^20 - 1.
+  return float2(precise::cos(angle), precise::sin(angle)) * scale;
 }

@@ -534,7 +534,7 @@ kernel void moe_combine_vec(
 // anchor its state, its entry of `lanes`) onto the residual. No combined row
 // reaches memory but the tape. A lane whose rows run past the step's writes
 // nothing.
-kernel void moe_combine_convolution(
+[[max_total_threads_per_threadgroup(1024)]] kernel void moe_combine_convolution(
     device const bfloat *expert_output [[buffer(0)]], device const uint *route_rows [[buffer(1)]],
     device const float *routing_weights [[buffer(2)]], device const bfloat *combine_residual [[buffer(3)]],
     device const float *taps [[buffer(4)]], device const float *residual [[buffer(5)]],

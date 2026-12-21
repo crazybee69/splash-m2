@@ -143,6 +143,17 @@ void section(const std::string &what) {
 // bounds (q4k, K 2048, one lane: -11.8125 where the bound is [12.0625, 12.5]), so it must have quads there only with
 // these cases passing.
 bool matrixRuns(const Linear &linear) { return linear.calibration().matmulLanes == MatmulLanes::Quads; }
+// The most table tiles (lanes of kLaneRows) this device's family plans the register tile at
+// (ProjectionCalibration::decodeRegister above zero for some format class). The fused cases run only those lanes:
+// on an Apple GPU family 8 GPU (M2 Max) the fused kernel's third segment of three or four lanes lies outside its fp64
+// bounds, and that family registers at most two.
+uint32_t registerLanes(const Linear &linear) {
+  uint32_t lanes = 0;
+  for (const auto &tiles : linear.calibration().projection.decodeRegister.belowQuarters)
+    for (uint32_t i = 0; i < tiles.size(); ++i)
+      if (tiles[i]) lanes = std::max(lanes, i + 1);
+  return lanes;
+}
 // Whether this device's family walks the staged tile's K spread (ProjectionCalibration::spreadFromCores: Apple10's
 // and Apple11's rows). A family whose plans never walk it runs none of the walk's decode, fused and one-pass cases:
 // on an Apple9 GPU (10-core M4) under shader validation, zp4g32's 64-row residual tile summed one bf16 step off on
@@ -944,6 +955,7 @@ void fusedDecode(MetalBackend &backend, const Linear &linear, LinearTile tile, b
   }
   const uint32_t K = tile == LinearTile::GgufRegister ? 256 * LinearConfig::kMaximumSplits : decodeInputs(spread);
   const std::vector<Fmt> formats = tileFormats(tile);
+  const uint32_t mostLanes = tile == LinearTile::GgufRegister ? registerLanes(linear) : kMaximumLanes;
   uint32_t mostSplits = 1;
   for (size_t i = 0; i < formats.size(); ++i) {
     if (!testedFormat(formats[i])) continue;
@@ -961,7 +973,7 @@ void fusedDecode(MetalBackend &backend, const Linear &linear, LinearTile tile, b
                        [&](const Tensor *part) { return takesSplits(tile, part->format, K, splits); }))
         continue;
       mostSplits = std::max(mostSplits, splits);
-      for (uint32_t lanes = 1; lanes <= kMaximumLanes; ++lanes) {
+      for (uint32_t lanes = 1; lanes <= mostLanes; ++lanes) {
         const LinearWorkload wl = decode({columns, K}, lanes, LinearEpilogue::None);
         const LinearPlan plan = Linear::plan(wl, config(linear, tile, splits, spread), FloatOutput::BFloat16);
         const uint32_t storage = plan.storageRows(), rows = wl.rows;
@@ -998,7 +1010,8 @@ void fusedDecode(MetalBackend &backend, const Linear &linear, LinearTile tile, b
     }
   }
   section(walkName(tile, spread) + " fused: three segments in " + coveredCount(formats) +
-          " format triples, K " + std::to_string(K) + ", 1-4 lanes, S 1-" + std::to_string(mostSplits) +
+          " format triples, K " + std::to_string(K) + ", 1-" + std::to_string(mostLanes) + " lanes, S 1-" +
+          std::to_string(mostSplits) +
           " within fp64 and equal to each segment's projection" +
           (tile == LinearTile::GgufStaged ? ", one lane on the 16-row tile equal to the 8-row tile" : ""));
 }

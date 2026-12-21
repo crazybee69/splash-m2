@@ -1083,7 +1083,14 @@ inline KernelCalibration KernelCalibration::of(const DeviceCapabilities &device)
                                               : kApple10Projection,
             kApple10FloatTile, kApple10DenseTile, attention, moe, kApple10Draft, kApple10Gdn, kHyperNorm,
             kApple10MessageGate, device.memoryBytesPerSecond};
-  return {cores, lanes, kApple9Projection, cores <= kApple9SmallGpuCores ? kApple9SmallFloatTile : kApple9FloatTile,
+  // Families 7 and 8 (M1, M2) take Apple9's rows, unmeasured, but the register tile only up to two table tiles:
+  // there its fused kernel of three or four writes wrong values into its third segment (gguf-projection, register
+  // fused). Qwen3.8-27B 4-bit's DFlash cycle on it takes 111-126 ms against 181 ms staged at one lane, 177 against
+  // 282 at two (decode-profile, 30-core M2 Max).
+  ProjectionCalibration projection = kApple9Projection;
+  if (device.appleGpuFamily < 9)
+    for (auto &tiles : projection.decodeRegister.belowQuarters) tiles[2] = tiles[3] = 0;
+  return {cores, lanes, projection, cores <= kApple9SmallGpuCores ? kApple9SmallFloatTile : kApple9FloatTile,
           kApple9DenseTile, attention, moe, kApple10Draft, kApple9Gdn, kHyperNorm, kApple9MessageGate,
           device.memoryBytesPerSecond};
 }
