@@ -7,7 +7,9 @@
 // the lane's first row the lane's cache length; the attention reads no other
 // lane's. A count past a verify block, which no verify retains, reads no
 // token.
-kernel void draft_ahead(device const uint *retained [[buffer(0)]],
+// 1024 threads, the most a step's verify rows take: without the bound Apple GPU family 8 (M2 Max) compiled it for
+// at most 832.
+[[max_total_threads_per_threadgroup(1024)]] kernel void draft_ahead(device const uint *retained [[buffer(0)]],
                         device const SplashLaneRows *lane_rows [[buffer(1)]],
                         device const uint *output_tokens [[buffer(2)]],
                         device uint *draft_tokens [[buffer(3)]],

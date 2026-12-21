@@ -1886,7 +1886,9 @@ kernel void draft_select_tree(
 // walk the ranks in one thread, and each row of the step is written in one;
 // one thread did all of it, 10 us at one lane and 60 at four on an M5 Pro.
 // Its arrays hold the most lanes'.
-kernel void draft_verify_rows(device const uint *tree_tokens [[buffer(0)]],
+// 1024 threads, the most a step's verify rows take: without the bound Apple GPU family 8 (M2 Max) compiled it for
+// at most 640.
+[[max_total_threads_per_threadgroup(1024)]] kernel void draft_verify_rows(device const uint *tree_tokens [[buffer(0)]],
                               device const SplashTreeRow *trees [[buffer(1)]],
                               device const float2 *scores [[buffer(2)]],
                               device const uint *sizes [[buffer(3)]],
